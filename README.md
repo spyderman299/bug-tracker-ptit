@@ -21,9 +21,26 @@
 - **Upload file**: Đính kèm file (mock)
 - **Dashboard**: Số bug theo trạng thái, theo developer, theo priority
 
-## Cách chạy
+## Hướng dẫn chạy
 
-- Mở trực tiếp file `static-ui/sign-in.html` bằng trình duyệt, hoặc
-- Dùng một static server (khuyến nghị để tránh một số hạn chế khi điều hướng file):
+### Yêu cầu
+- Java 17+
+- MySQL (XAMPP/MariaDB), chạy ở cổng 3307
+- Tạo database tên `new_ui`, rồi import file `database.sql`
+
+### Backend
+cd backend
+.\mvnw spring-boot:run
+→ Chạy ở http://localhost:8080 (Swagger: http://localhost:8080/swagger-ui.html)
+
+### Frontend
+Mở file frontend/sign-in.html bằng trình duyệt (hoặc Live Server)
+
+### Tài khoản mẫu
+- admin@test.com   (ADMIN - quản trị toàn hệ thống)
+- manager@test.com (Manager dự án)
+- dev@test.com     (Developer)
+- tester@test.com  (Tester)
+Mật khẩu: secret123
 
 
