@@ -458,6 +458,7 @@ async function renderWorkspaceTable() {
             <td class="align-middle app-muted">${new Date(w.createdAt).toLocaleDateString()}</td>
             <td class="align-middle text-end">
               <a class="btn btn-sm btn-soft" href="workspace.html" data-select-workspace="${w.id}">Mở</a>
+              <button class="btn btn-sm btn-soft text-danger" onclick="handleDeleteWorkspace(${w.id}, '${escapeHtml(w.name)}')" title="Xóa workspace"><i class="bi bi-trash"></i></button>
             </td>
           </tr>
         `;
@@ -817,7 +818,7 @@ async function openBugDetailModal(bugId) {
                 <span class="small text-truncate" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</span>
               </div>
               <div class="d-flex gap-1">
-                <a href="${API_BASE}/attachments/${a.id}/download" class="btn btn-sm btn-soft" title="Tải về"><i class="bi bi-download"></i></a>
+                <button class="btn btn-sm btn-soft" onclick="handleDownloadAttachment(${a.id}, '${escapeHtml(a.name)}')" title="Tải về"><i class="bi bi-download"></i></button>
                 <button class="btn btn-sm btn-soft text-danger" onclick="handleDeleteAttachment(${a.id}, ${bugId})" title="Xóa"><i class="bi bi-trash"></i></button>
               </div>
             </div>
@@ -1246,3 +1247,41 @@ async function init() {
 }
 
 document.addEventListener("DOMContentLoaded", init);
+// ===== Tải file đính kèm kèm token JWT (tránh lỗi 403 khi mở link trực tiếp) =====
+async function handleDownloadAttachment(attachmentId, fileName) {
+  try {
+    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const res = await fetch(`${API_BASE}/attachments/${attachmentId}/download`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error("Không tải được file (mã " + res.status + ")");
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName || "download";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast("Lỗi", err.message || "Không tải được file", "danger");
+  }
+}
+
+// ===== Xóa workspace (chỉ Manager của workspace mới xóa được) =====
+async function handleDeleteWorkspace(workspaceId, name) {
+  if (!confirm(`Bạn có chắc muốn xóa workspace "${name}"? Toàn bộ bug, bình luận và dữ liệu liên quan sẽ bị xóa vĩnh viễn.`)) return;
+  try {
+    await apiFetch(`/workspaces/${workspaceId}`, { method: "DELETE" });
+    showToast("Thành công", `Đã xóa workspace "${name}"`, "success");
+    if (String(getCurrentWorkspaceId()) === String(workspaceId)) {
+      setCurrentWorkspaceId(null);
+    }
+    await renderWorkspaces();
+    await renderWorkspaceTable();
+    await renderWorkspacePageHeader();
+  } catch (err) {
+    showToast("Lỗi", err.message || "Không xóa được workspace", "danger");
+  }
+}

@@ -196,6 +196,11 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         if (!"Manager".equals(newRole) && !"Developer".equals(newRole) && !"Tester".equals(newRole)) {
             throw new ForbiddenException("Vai trò phải là Manager, Developer hoặc Tester");
         }
+        // Không cho Manager tự đổi vai trò của chính mình để tránh trường hợp
+        // Manager duy nhất tự hạ cấp khiến workspace không còn người quản lý.
+        if (userId.equals(requesterId) && !isSystemAdmin(requesterId)) {
+            throw new ForbiddenException("Bạn không thể tự thay đổi vai trò của chính mình trong dự án");
+        }
         WorkspaceUser wu = workspaceUserRepository.findByWorkspaceIdAndUserId(workspaceId, userId)
                 .orElseThrow(() -> new NotFoundException("Member not found in this workspace"));
         wu.setRole(newRole);
