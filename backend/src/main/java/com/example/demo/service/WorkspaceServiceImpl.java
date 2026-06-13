@@ -92,6 +92,12 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
     @Override
     public List<WorkspaceDto> getMyWorkspaces(Integer userId) {
+        // ADMIN hệ thống được xem toàn bộ workspace của mọi người
+        if (isSystemAdmin(userId)) {
+            return workspaceRepository.findAll().stream()
+                    .map(ws -> toDto(ws, userId))
+                    .collect(Collectors.toList());
+        }
         List<WorkspaceUser> wuList = workspaceUserRepository.findByUserId(userId);
         return wuList.stream()
                 .map(wu -> workspaceRepository.findById(wu.getWorkspaceId())
